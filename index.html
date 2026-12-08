@@ -92,10 +92,22 @@ function zeigen() {
   $('passwort').value = '';
   $('login').hidden = true;
   $('abmelden').hidden = false;
-  if (localStorage.getItem(merker)) return ergebnis();
+  if (localStorage.getItem(merker)) {
+    melden();
+    return ergebnis();
+  }
   $('gruss').textContent = 'Hallo ' + ich.name + '!';
   radZeichnen();
   $('drehen').hidden = false;
+}
+
+// Meldet nur „hat gedreht“, nicht das Los. Klappt es nicht, wird es beim nächsten Login nochmals versucht.
+async function melden() {
+  if (localStorage.getItem(merker) === 'gemeldet') return;
+  try {
+    const r = await fetch('https://wichteln-2026.racking--ukas.workers.dev', { method: 'POST', body: ich.id, keepalive: true });
+    if (r.ok) localStorage.setItem(merker, 'gemeldet');
+  } catch { /* offline */ }
 }
 
 function ergebnis() {
@@ -129,6 +141,7 @@ $('start').onclick = async () => {
   $('start').disabled = true;
   $('abmelden').hidden = true;
   localStorage.setItem(merker, '1');
+  melden();
   const w = 360 / ich.rad.length;
   const streuung = (Math.random() - .5) * w * .7;
   const ende = 360 * (ruhig ? 1 : 7) - (ich.los + .5) * w + streuung;
