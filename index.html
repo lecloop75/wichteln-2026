@@ -160,7 +160,7 @@ function countdown() {
   const jetzt = new Date();
   const heute = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate());
   const tage = Math.round((new Date(2026, 11, 25) - heute) / 864e5);
-  $('countdown').textContent = tage > 1 ? `Noch ${tage} Tage bis zur Bescherung am 25. Dezember`
+  $('countdown').textContent = tage > 1 ? `Noch ${tage} Tage bis zur Bescherung am 25. Dezember bei den Lechners`
     : tage === 1 ? 'Morgen ist Bescherung!' : tage === 0 ? 'Heute ist Bescherung! 🎄' : 'Frohe Weihnachten! 🎄';
 }
 countdown();
