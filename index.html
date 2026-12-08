@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Wichteln 2026</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; padding: 24px 16px; display: flex; flex-direction: column; align-items: center;
+    background: radial-gradient(circle at 50% 35%, #1d5440, #0a251c) fixed; color: #fdf6e3;
+    font: 18px/1.5 system-ui, sans-serif; text-align: center; overflow-x: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+  h1 { font: bold clamp(34px, 9vw, 52px)/1.1 Georgia, serif; color: #f2c14e; margin: 8px 0; }
+  h2 { font: bold 26px/1.2 Georgia, serif; margin: 8px 0; }
+  p { margin: 6px 0; }
+  main { width: 100%; max-width: 440px; margin-top: 24px; }
+  form, #ergebnis { background: #fdf6e3; color: #23322c; border-radius: 18px; padding: 26px; box-shadow: 0 12px 34px #0007; }
+  form { text-align: left; }
+  label { display: block; font-weight: 600; margin-bottom: 14px; }
+  input { width: 100%; padding: 12px; margin-top: 4px; font: inherit; border: 2px solid #b9c4b4; border-radius: 10px; background: #fff; color: #23322c; }
+  button { font: inherit; font-weight: 700; padding: 13px 34px; border: 0; border-radius: 99px; background: #b3202c; color: #fff; cursor: pointer; }
+  button:hover { background: #95161f; }
+  button:disabled { opacity: .6; cursor: default; }
+  :focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+  form button { width: 100%; }
+  #fehler { color: #a01822; font-weight: 600; min-height: 1.5em; }
+  #radbox { position: relative; width: min(86vw, 400px); margin: 20px auto; }
+  #radbox svg { display: block; width: 100%; overflow: visible; }
+  #radbox::before { content: ''; position: absolute; z-index: 2; top: -8px; left: 50%; transform: translateX(-50%);
+    border: 17px solid transparent; border-top: 34px solid #fff; border-bottom: 0; filter: drop-shadow(0 3px 3px #0008); }
+  #rad { transform-origin: 0 0; }
+  #los { font: bold clamp(34px, 11vw, 48px)/1.15 Georgia, serif; color: #b3202c; margin: 10px 0; }
+  #abmelden { margin-top: 24px; background: none; border: 2px solid #fdf6e366; padding: 8px 22px; font-size: 16px; }
+</style>
+</head>
+<body>
+<canvas id="flocken" aria-hidden="true"></canvas>
+<h1>Wichteln 2026</h1>
+<p id="countdown"></p>
+<main>
+  <form id="login">
+    <label>Benutzername<input id="user" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label>Passwort<input id="passwort" type="password" autocomplete="current-password" required></label>
+    <p id="fehler" role="alert"></p>
+    <button id="anmelden">Anmelden</button>
+  </form>
+  <section id="drehen" hidden>
+    <h2 id="gruss"></h2>
+    <p>Wen aus der Familie <span id="familie"></span> beschenkst du?</p>
+    <div id="radbox"><svg viewBox="-104 -104 208 208" aria-hidden="true"><circle r="103" fill="#f2c14e"/><g id="rad"></g><circle r="13" fill="#f2c14e"/></svg></div>
+    <button id="start">Drehen!</button>
+    <p>Du kannst nur einmal drehen.</p>
+  </section>
+  <section id="ergebnis" aria-live="polite" hidden>
+    <p>🎁 Du beschenkst</p>
+    <p id="los"></p>
+    <p>Pssst, nicht weitersagen! 🤫</p>
+  </section>
+  <button id="abmelden" hidden>Abmelden</button>
+</main>
+<script src="krypto.js"></script>
+<script src="lose.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let ich, merker;
+
+// Login
+$('login').onsubmit = async e => {
+  e.preventDefault();
+  $('fehler').textContent = '';
+  $('anmelden').disabled = true;
+  $('anmelden').textContent = 'Einen Moment …';
+  try {
+    ich = await Wichteln.anmelden(LOSE, $('user').value, $('passwort').value);
+    if (ich) zeigen();
+    else $('fehler').textContent = 'Benutzername oder Passwort stimmt nicht.';
+  } catch {
+    $('fehler').textContent = 'Anmeldung nicht möglich. Bitte lade die Seite neu.';
+  }
+  $('anmelden').disabled = false;
+  $('anmelden').textContent = 'Anmelden';
+};
+$('abmelden').onclick = () => location.reload();
+
+function zeigen() {
+  // Das Salz gehört zum Merker, damit er nach einer neuen Auslosung nicht mehr gilt.
+  merker = 'wichteln-' + LOSE.salz + '-' + $('user').value.trim().toLowerCase();
+  $('passwort').value = '';
+  $('login').hidden = true;
+  $('abmelden').hidden = false;
+  if (localStorage.getItem(merker)) return ergebnis();
+  $('gruss').textContent = 'Hallo ' + ich.name + '!';
+  $('familie').textContent = ich.familie;
+  radZeichnen();
+  $('drehen').hidden = false;
+}
+
+function ergebnis() {
+  $('drehen').hidden = true;
+  $('los').textContent = ich.rad[ich.los];
+  $('ergebnis').hidden = false;
+}
+
+// Glücksrad: Winkel im Uhrzeigersinn ab oben, dort sitzt der Zeiger
+function radZeichnen() {
+  const farben = ['#b3202c', '#1f6b4a', '#fdf6e3', '#8c1620', '#2f8a62'];
+  const w = 360 / ich.rad.length;
+  const punkt = g => (99 * Math.sin(g * Math.PI / 180)) + ' ' + (-99 * Math.cos(g * Math.PI / 180));
+  const neu = (tag, attr) => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attr) el.setAttribute(k, attr[k]);
+    $('rad').append(el);
+    return el;
+  };
+  ich.rad.forEach((name, i) => {
+    neu('path', { d: `M0 0L${punkt(i * w)}A99 99 0 0 1 ${punkt((i + 1) * w)}Z`, fill: farben[i], stroke: '#f2c14e', 'stroke-width': 1.5 });
+    neu('text', { transform: `rotate(${(i + .5) * w})`, y: -66, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700,
+      fill: farben[i] === '#fdf6e3' ? '#8c1620' : '#fff' }).textContent = name.split(' ')[0];
+  });
+}
+
+$('start').onclick = async () => {
+  $('start').disabled = true;
+  $('abmelden').hidden = true;
+  localStorage.setItem(merker, '1');
+  const w = 360 / ich.rad.length;
+  const streuung = (Math.random() - .5) * w * .7;
+  const ende = 360 * (ruhig ? 1 : 7) - (ich.los + .5) * w + streuung;
+  await $('rad').animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${ende}deg)` }],
+    { duration: ruhig ? 800 : 6000, easing: 'cubic-bezier(.12,.7,.1,1)', fill: 'forwards' }).finished;
+  await new Promise(r => setTimeout(r, 1200));
+  ergebnis();
+  $('abmelden').hidden = false;
+  if (!ruhig) konfetti();
+};
+
+// Countdown
+function countdown() {
+  const jetzt = new Date();
+  const heute = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate());
+  const tage = Math.round((new Date(2026, 11, 25) - heute) / 864e5);
+  $('countdown').textContent = tage > 1 ? `Noch ${tage} Tage bis zur Bescherung am 25. Dezember`
+    : tage === 1 ? 'Morgen ist Bescherung!' : tage === 0 ? 'Heute ist Bescherung! 🎄' : 'Frohe Weihnachten! 🎄';
+}
+countdown();
+setInterval(countdown, 60000);
+
+// Schnee und Konfetti
+const c = $('flocken'), ctx = c.getContext('2d');
+let teile = [];
+const groesse = () => { c.width = innerWidth; c.height = innerHeight; };
+onresize = groesse;
+groesse();
+if (!ruhig) {
+  for (let i = 0; i < 70; i++) teile.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, v: .0006 + Math.random() * .0014, p: Math.random() * 6 });
+  schneien();
+}
+function konfetti() {
+  for (let i = 0; i < 180; i++) teile.push({ k: ['#b3202c', '#f2c14e', '#2f8a62', '#fff', '#e8793a'][i % 5],
+    x: Math.random(), y: -Math.random() * .6, r: 4 + Math.random() * 5, v: .004 + Math.random() * .005, p: Math.random() * 6 });
+}
+function schneien(t = 0) {
+  ctx.clearRect(0, 0, c.width, c.height);
+  teile = teile.filter(f => !f.k || f.y < 1.05);
+  for (const f of teile) {
+    f.y += f.v;
+    if (!f.k && f.y > 1) f.y = -.02;
+    const x = f.x * c.width + Math.sin(t / 1000 + f.p) * 14, y = f.y * c.height;
+    ctx.fillStyle = f.k || '#ffffffb0';
+    ctx.beginPath();
+    if (f.k) ctx.ellipse(x, y, f.r, f.r * Math.abs(Math.sin(t / 200 + f.p)), f.p, 0, 7);
+    else ctx.arc(x, y, f.r, 0, 7);
+    ctx.fill();
+  }
+  requestAnimationFrame(schneien);
+}
+</script>
+</body>
+</html>
