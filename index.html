@@ -49,7 +49,7 @@
   </form>
   <section id="drehen" hidden>
     <h2 id="gruss"></h2>
-    <p>Wen aus der Familie <span id="familie"></span> beschenkst du?</p>
+    <p>Wen beschenkst du heuer?</p>
     <div id="radbox"><svg viewBox="-104 -104 208 208" aria-hidden="true"><circle r="103" fill="#f2c14e"/><g id="rad"></g><circle r="13" fill="#f2c14e"/></svg></div>
     <button id="start">Drehen!</button>
     <p>Du kannst nur einmal drehen.</p>
@@ -94,7 +94,6 @@ function zeigen() {
   $('abmelden').hidden = false;
   if (localStorage.getItem(merker)) return ergebnis();
   $('gruss').textContent = 'Hallo ' + ich.name + '!';
-  $('familie').textContent = ich.familie;
   radZeichnen();
   $('drehen').hidden = false;
 }
@@ -107,7 +106,7 @@ function ergebnis() {
 
 // Glücksrad: Winkel im Uhrzeigersinn ab oben, dort sitzt der Zeiger
 function radZeichnen() {
-  const farben = ['#b3202c', '#1f6b4a', '#fdf6e3', '#8c1620', '#2f8a62'];
+  const farben = ['#b3202c', '#1f6b4a', '#fdf6e3'];
   const w = 360 / ich.rad.length;
   const punkt = g => (99 * Math.sin(g * Math.PI / 180)) + ' ' + (-99 * Math.cos(g * Math.PI / 180));
   const neu = (tag, attr) => {
@@ -116,10 +115,13 @@ function radZeichnen() {
     $('rad').append(el);
     return el;
   };
-  ich.rad.forEach((name, i) => {
-    neu('path', { d: `M0 0L${punkt(i * w)}A99 99 0 0 1 ${punkt((i + 1) * w)}Z`, fill: farben[i], stroke: '#f2c14e', 'stroke-width': 1.5 });
-    neu('text', { transform: `rotate(${(i + .5) * w})`, y: -66, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700,
-      fill: farben[i] === '#fdf6e3' ? '#8c1620' : '#fff' }).textContent = name.split(' ')[0];
+  ich.rad.forEach((voll, i) => {
+    const [vor, nach] = voll.split(' ');
+    const doppelt = ich.rad.filter(n => n.startsWith(vor + ' ')).length > 1;
+    const farbe = farben[i % 3];
+    neu('path', { d: `M0 0L${punkt(i * w)}A99 99 0 0 1 ${punkt((i + 1) * w)}Z`, fill: farbe, stroke: '#f2c14e', 'stroke-width': 1.5 });
+    neu('text', { transform: `rotate(${(i + .5) * w - 90})`, x: 91, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': 14, 'font-weight': 700,
+      fill: farbe === '#fdf6e3' ? '#8c1620' : '#fff' }).textContent = doppelt ? `${vor} ${nach[0]}.` : vor;
   });
 }
 
